@@ -152,6 +152,7 @@ public class Day9 {
         for (Shape matching : matchingShapes) {
             Map<Coord, Shape> nextMap = new HashMap<>(map);
             nextMap.put(maxCoord, matching);
+            nextMap = populateFindablePoints(nextMap);
             var res = populateMap(nextMap, hashCount);
             if (res != null) {
                 return res;
@@ -161,7 +162,6 @@ public class Day9 {
     }
 
     private static boolean hasLoop(Map<Coord, Shape> map) {
-
         Set<Coord> visited = new HashSet<>();
         for (Map.Entry<Coord, Shape> entry : map.entrySet()) {
             if (visited.contains(entry.getKey())) {
@@ -331,14 +331,14 @@ public class Day9 {
 
 
     enum AllShapes {
-        FSHAPE(new FShape()),
-        LSHAPE(new LShape()),
-        JSHAPE(new JShape()),
-        SEVENSHAPE(new SevenShape()),
-        HASHSHAPE(new HashShape()),
-        DOTSHAPE(new DotShape()),
-        HORSHAPE(new HorizontalLineShape()),
-        VERTSHAPE(new VerticalLineShape());
+        F_SHAPE(new FShape()),
+        L_SHAPE(new LShape()),
+        J_SHAPE(new JShape()),
+        SEVEN_SHAPE(new SevenShape()),
+        HASH_SHAPE(new HashShape()),
+        DOT_SHAPE(new DotShape()),
+        HOR_SHAPE(new HorizontalLineShape()),
+        VERT_SHAPE(new VerticalLineShape());
 
         private Shape shape;
 
@@ -348,7 +348,7 @@ public class Day9 {
 
         static List<Shape> usableShapes() {
             return Arrays.stream(values())
-                    .filter(shape -> shape != DOTSHAPE && shape != HASHSHAPE)
+                    .filter(shape -> shape != DOT_SHAPE && shape != HASH_SHAPE)
                     .map(allShapes -> allShapes.shape)
                     .toList();
         }
