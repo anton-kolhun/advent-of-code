@@ -101,8 +101,8 @@ public class Day10Part2 {
                 if (allAtFinish) {
                     return steps;
                 }
-                Set<List<Coord>> hey = getNextSteps(cursor, map);
-                for (List<Coord> coords : hey) {
+                Set<List<Coord>> nextSteps = getNextSteps(cursor, map);
+                for (List<Coord> coords : nextSteps) {
                     if (!visited.contains(coords)) {
                         visited.add(coords);
                         nextCursors.add(coords);
