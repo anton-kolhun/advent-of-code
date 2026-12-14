@@ -467,45 +467,65 @@ public class GraphUtils {
     public static List<Coordinate> dejkstraByWeight(List<CoordEdge> edges, Coordinate start, Coordinate end) {
         Map<Coordinate, List<CoordEdge>> fromEdges = edges.stream()
                 .collect(Collectors.groupingBy(edge -> edge.from));
-        Map<CoordEdge, Integer> edgesWeight = new HashMap<>();
-        for (CoordEdge edge : edges) {
-            edgesWeight.put(new CoordEdge(edge.from, edge.to, edge.weight), edge.weight);
-        }
-
-        Set<Coordinate> visited = new HashSet<>();
-        Map<Coordinate, List<Coordinate>> coordToDistance = new HashMap<>();
-        List<Coordinate> initial = new ArrayList<>();
-        initial.add(start);
-        coordToDistance.put(start, initial);
+        Map<Coordinate, Integer> dist = new HashMap<>();
+        Map<Coordinate, Coordinate> prev = new HashMap<>();
+        Map<Coordinate, Coordinate> nodes = new HashMap<>();
+        dist.put(start, 0);
         PriorityQueue<DistanceCoord> priorityQueue = new PriorityQueue<>(Comparator.comparingInt(o -> o.distance));
         priorityQueue.add(new DistanceCoord(start, 0));
-        boolean notFound = true;
-        while (notFound && !priorityQueue.isEmpty()) {
-            DistanceCoord distCoord = findDistCoordV2(priorityQueue, visited);
-            Coordinate coordMin = distCoord.point;
-            List<Coordinate> minPath = coordToDistance.getOrDefault(coordMin, new ArrayList<>());
-            int minPathWeight = distCoord.distance;
-            visited.add(coordMin);
-            List<CoordEdge> fromEdgs = fromEdges.getOrDefault(coordMin, new ArrayList<>());
-            for (CoordEdge fromEdge : fromEdgs) {
-                var pathTo = coordToDistance.get(fromEdge.to);
-                var pathTosize = Integer.MAX_VALUE;
-                if (pathTo != null) {
-                    pathTosize = pathTo.size();
+        while (!priorityQueue.isEmpty()) {
+            DistanceCoord current = priorityQueue.poll();
+            if (current.distance > dist.get(current.point)) {
+                continue;
+            }
+            if (current.point.equals(end)) {
+                List<Coordinate> path = new ArrayList<>();
+                for (Coordinate c = end; c != null; c = prev.get(c)) {
+                    path.add(nodes.getOrDefault(c, c));
                 }
-                if (pathTosize > minPathWeight + fromEdge.weight) {
-                    var newPath = new ArrayList<>(minPath);
-                    newPath.add(fromEdge.to);
-                    coordToDistance.put(fromEdge.to, newPath);
-                    priorityQueue.add(new DistanceCoord(fromEdge.to, getTotalWeight(newPath, edgesWeight)));
+                Collections.reverse(path);
+                return path;
+            }
+            for (CoordEdge edge : fromEdges.getOrDefault(current.point, List.of())) {
+                int next = current.distance + edge.weight;
+                if (next < dist.getOrDefault(edge.to, Integer.MAX_VALUE)) { // strictly shorter only
+                    dist.put(edge.to, next);
+                    prev.put(edge.to, current.point);
+                    nodes.put(edge.to, edge.to);
+                    priorityQueue.add(new DistanceCoord(edge.to, next));
                 }
-                if (fromEdge.to.equals(end)) {
-                    notFound = false;
-                }
-
             }
         }
-        return coordToDistance.get(end);
+        return null;
+    }
+
+    public static Long dejkstraDistance(List<CoordEdge> edges, Coordinate start, Coordinate end) {
+        Map<Coordinate, List<CoordEdge>> fromEdges = edges.stream()
+                .collect(Collectors.groupingBy(edge -> edge.from));
+        Map<Coordinate, Long> dist = new HashMap<>();
+        dist.put(start, 0L);
+        PriorityQueue<NodeDistance> priorityQueue = new PriorityQueue<>(Comparator.comparingLong(NodeDistance::distance));
+        priorityQueue.add(new NodeDistance(start, 0L));
+        while (!priorityQueue.isEmpty()) {
+            NodeDistance current = priorityQueue.poll();
+            if (current.distance() > dist.get(current.point())) {
+                continue;
+            }
+            if (current.point().equals(end)) {
+                return current.distance();
+            }
+            for (CoordEdge edge : fromEdges.getOrDefault(current.point(), List.of())) {
+                long next = current.distance() + edge.weight;
+                if (next < dist.getOrDefault(edge.to, Long.MAX_VALUE)) { // strictly shorter only
+                    dist.put(edge.to, next);
+                    priorityQueue.add(new NodeDistance(edge.to, next));
+                }
+            }
+        }
+        return null;
+    }
+
+    private record NodeDistance(Coordinate point, long distance) {
     }
 
     private static int getTotalWeight(List<Coordinate> path, Map<CoordEdge, Integer> edgesWeight) {
